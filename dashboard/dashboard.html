@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CapacityX Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" />
+  <style>
+    :root{
+      --bg:#06080c;
+      --panel:#0c1118;
+      --panel2:#0a0f16;
+      --line:#1b2635;
+      --text:#e7edf8;
+      --muted:#8ca0b8;
+      --blue:#66b3ff;
+      --green:#3ddc84;
+      --yellow:#ffbf4d;
+      --red:#ff5f5f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:radial-gradient(900px 500px at 80% -20%,#17315755,transparent),var(--bg);
+      color:var(--text);font-family:"IBM Plex Sans",sans-serif;
+    }
+    .app{max-width:1380px;margin:0 auto;padding:14px}
+    .shell{
+      border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#080d13,#070b11);
+      padding:16px;
+    }
+    .top{
+      display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line);
+    }
+    .brand{font-size:38px;font-weight:600;letter-spacing:.01em}
+    .live{display:flex;gap:10px;align-items:center;font:500 14px "JetBrains Mono",monospace;color:var(--muted)}
+    .dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 4px #ff5f5f2a}
+    .dot.on{background:var(--green);box-shadow:0 0 0 4px #3ddc8426}
+
+    .warn{
+      display:none;margin-bottom:10px;padding:9px 11px;border-radius:10px;border:1px solid #5d2b35;background:#22141a;color:#ffced8;
+      font:500 12px "JetBrains Mono",monospace;
+    }
+
+    .grid-top{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    .grid-bottom{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin-top:10px}
+    .card{
+      background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:14px;padding:14px;
+    }
+    .k{
+      color:var(--muted);font:500 11px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;
+    }
+    .v{
+      color:#9adfff;font:700 56px "JetBrains Mono",monospace;line-height:1;
+    }
+    .u{color:#9ab0c8;font:500 12px "JetBrains Mono",monospace;margin-top:4px}
+    .flash{animation:f .24s}@keyframes f{50%{filter:brightness(1.5)}}
+
+    .soc-big{font:700 70px "JetBrains Mono",monospace;line-height:1}
+    .bar{height:18px;border:1px solid #203146;border-radius:999px;overflow:hidden;background:#09111c}
+    .fill{height:100%;width:0;transition:width .45s;background:var(--green)}
+    .ticks{display:flex;justify-content:space-between;color:#88a2bf;font:500 11px "JetBrains Mono",monospace;margin-top:5px}
+
+    .ctrl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    button{
+      border:1px solid #30445d;border-radius:12px;padding:12px;background:#101a29;color:var(--text);
+      font:600 14px "JetBrains Mono",monospace;cursor:pointer;
+    }
+    button.active{border-color:#3ddc84;background:#142920;box-shadow:inset 0 0 0 1px #3ddc8466}
+    .status-row{display:flex;gap:8px;margin-top:8px}
+    .tag{
+      flex:1;text-align:center;padding:7px;border-radius:10px;border:1px solid #30445d;color:#9bb0c9;font:500 13px "JetBrains Mono",monospace;
+    }
+    .tag.on{border-color:#3ddc84;color:#caf8de;background:#123021}
+
+    .history{grid-column:1/3}
+    canvas{width:100%;height:120px;display:block;border-radius:12px;border:1px solid #223447;background:#08121e}
+    .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #223447}
+    .row:last-child{border-bottom:none}
+    .rv{font:700 22px "JetBrains Mono",monospace}
+
+    @media(max-width:980px){
+      .grid-top{grid-template-columns:repeat(2,1fr)}
+      .grid-bottom{grid-template-columns:repeat(2,1fr)}
+      .history{grid-column:auto}
+      .brand{font-size:30px}
+      .v{font-size:44px}
+      .soc-big{font-size:58px}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <main class="shell">
+      <div class="top">
+        <div class="brand">CapacityX</div>
+        <div class="live"><span id="dot" class="dot"></span><span id="net">OFFLINE</span><span id="modePill">MENU</span></div>
+      </div>
+
+      <div id="inaWarn" class="warn">INA219 unavailable. Bus/Current/Power values are invalid.</div>
+      <div id="connWarn" class="warn">Battery or ESP32 not connected. Live values are hidden.</div>
+
+      <section class="grid-top">
+        <article class="card"><div class="k">Bus Voltage</div><div id="busVoltage" class="v">0.000</div><div class="u">Volts (INA219)</div></article>
+        <article class="card"><div class="k">Battery Voltage</div><div id="batteryVoltage" class="v">0.000</div><div class="u">Volts (ADC)</div></article>
+        <article class="card"><div class="k">Current</div><div id="currentmA" class="v">0.0</div><div class="u">mA</div></article>
+        <article class="card"><div class="k">Power</div><div id="power_mW" class="v">0.0</div><div class="u">mW</div></article>
+      </section>
+
+      <section class="grid-bottom">
+        <article class="card">
+          <div class="k">State of Charge</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:8px">
+            <div id="soc" class="soc-big">0.0%</div>
+            <div style="font:500 12px 'JetBrains Mono',monospace;color:#aac0d8">
+              <div><span id="capacitymAh">0.0</span> mAh</div>
+              <div><span id="energyWh">0.000</span> Wh</div>
+            </div>
+          </div>
+          <div class="bar"><div id="socFill" class="fill"></div></div>
+          <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+        </article>
+
+        <article class="card" style="text-align:center">
+          <svg width="140" height="140" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="45" fill="none" stroke="#24364c" stroke-width="11"></circle>
+            <circle id="tRing" cx="60" cy="60" r="45" fill="none" stroke="#3ddc84" stroke-width="11" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="282.74" stroke-dashoffset="282.74"></circle>
+            <text id="temperatureC" x="60" y="60" text-anchor="middle" fill="#e6f1ff" style="font:700 17px 'JetBrains Mono',monospace">0.0</text>
+            <text x="60" y="76" text-anchor="middle" fill="#93a9c0" style="font:11px 'JetBrains Mono',monospace">°C</text>
+          </svg>
+          <div class="k">Temperature</div>
+        </article>
+
+        <article class="card">
+          <div class="k">Mode Control</div>
+          <div class="ctrl">
+            <button data-mode="analyze">ANALYZE</button>
+            <button data-mode="charge">CHARGE</button>
+            <button data-mode="discharge">DISCHARGE</button>
+            <button data-mode="menu">STOP / MENU</button>
+          </div>
+          <div class="status-row">
+            <div id="relayOn" class="tag">RELAY OFF</div>
+            <div id="dischargeOn" class="tag">DCH OFF</div>
+          </div>
+          <div style="margin-top:9px;font:500 13px 'JetBrains Mono',monospace;color:#9fb6cf">Battery: <span id="batteryDetected">NO</span></div>
+        </article>
+
+        <article class="card history">
+          <div class="k">Current History (last 60 samples)</div>
+          <canvas id="spark" width="680" height="120"></canvas>
+        </article>
+
+        <article class="card">
+          <div class="k">Session Energy</div>
+          <div class="row"><span class="k">Capacity</span><span id="capacity2" class="rv">0.0 mAh</span></div>
+          <div class="row"><span class="k">Energy</span><span id="energy2" class="rv">0.000 Wh</span></div>
+          <div class="row"><span class="k">SOC</span><span id="soc2" class="rv">0.0%</span></div>
+          <div class="row"><span class="k">Mode</span><span id="mode2" class="rv">menu</span></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n, d) => Number.isFinite(+n) ? (+n).toFixed(d) : "0";
+    const dot = $("dot"), net = $("net"), inaWarn = $("inaWarn"), connWarn = $("connWarn"), ring = $("tRing");
+    const R = 45, C = 2 * Math.PI * R, buttons = [...document.querySelectorAll("button[data-mode]")];
+    let alive = false, lastData = {}, samples = [];
+    ring.style.strokeDasharray = C.toFixed(2);
+
+    function flash(id, text) {
+      const el = $(id), s = String(text);
+      if (el.textContent !== s) { el.textContent = s; el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+    }
+    function socColor(s) { return s > 60 ? "#3ddc84" : s >= 25 ? "#ffbf4d" : "#ff5f5f"; }
+    function tempColor(t) {
+      const x = Math.max(20, Math.min(60, t)), p = (x - 20) / 40;
+      if (p < .5) return `rgb(${Math.round(65 + 380 * p)},${Math.round(175 + 55 * p)},255)`;
+      return `rgb(255,${Math.round(230 - 180 * (p - .5) * 2)},${Math.round(140 - 100 * (p - .5) * 2)})`;
+    }
+    function drawSparkline() {
+      const c = $("spark"), g = c.getContext("2d"), w = c.width, h = c.height;
+      g.clearRect(0, 0, w, h); g.strokeStyle = "#2a3e55"; g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+      if (samples.length < 2) return;
+      let min = Math.min(...samples), max = Math.max(...samples); if (max - min < 1) max = min + 1;
+      g.beginPath();
+      for (let i = 0; i < samples.length; i++) {
+        const x = i * (w / 59), y = h - 10 - ((samples[i] - min) / (max - min)) * (h - 20);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      }
+      g.lineWidth = 2; g.strokeStyle = "#66b3ff"; g.shadowColor = "#66b3ff"; g.shadowBlur = 4; g.stroke(); g.shadowBlur = 0;
+    }
+    function showNAState(reason) {
+      connWarn.style.display = "block"; connWarn.textContent = reason;
+      ["busVoltage","batteryVoltage","currentmA","power_mW","temperatureC"].forEach((id)=>$(id).textContent="NA");
+      ["capacitymAh","energyWh"].forEach((id)=>$(id).textContent="NA");
+      $("capacity2").textContent="NA"; $("energy2").textContent="NA"; $("soc2").textContent="NA"; $("soc").textContent="NA";
+      $("socFill").style.width="0%"; $("batteryDetected").textContent="NO";
+      $("relayOn").textContent="RELAY OFF"; $("dischargeOn").textContent="DCH OFF";
+      $("relayOn").classList.remove("on"); $("dischargeOn").classList.remove("on");
+      samples=[]; drawSparkline();
+    }
+    function setModeUI(mode) {
+      const m=(mode||"menu").toLowerCase();
+      $("modePill").textContent=m.toUpperCase(); $("mode2").textContent=m;
+      buttons.forEach((b)=>b.classList.toggle("active",b.dataset.mode===m));
+    }
+    async function sendMode(mode) {
+      try {
+        await fetch("/control",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"mode="+encodeURIComponent(mode)});
+        setTimeout(pollData,300);
+      } catch (_) {}
+    }
+    buttons.forEach((b)=>b.addEventListener("click",()=>sendMode(b.dataset.mode)));
+
+    async function pollData() {
+      let ok=false;
+      try {
+        const res=await fetch("/data",{cache:"no-store"}); if(!res.ok) throw new Error("bad status");
+        const d=await res.json(); ok=true; alive=true; lastData=d;
+        inaWarn.style.display=d.ina219OK===false?"block":"none"; connWarn.style.display="none";
+        if(!d.batteryDetected){ showNAState("Battery not detected on ESP32. Connect battery to view readings."); setModeUI(d.mode); return; }
+        flash("busVoltage",fmt(d.busVoltage,3)); flash("batteryVoltage",fmt(d.batteryVoltage,3)); flash("currentmA",fmt(d.currentmA,1)); flash("power_mW",fmt(d.power_mW,1));
+        flash("temperatureC",fmt(d.temperatureC,1)); flash("capacitymAh",fmt(d.capacitymAh,1)); flash("energyWh",fmt(d.energyWh,3));
+        flash("capacity2",fmt(d.capacitymAh,1)+" mAh"); flash("energy2",fmt(d.energyWh,3)+" Wh"); flash("soc2",fmt(d.soc,1)+"%"); flash("soc",fmt(d.soc,1)+"%");
+        $("batteryDetected").textContent=d.batteryDetected?"YES":"NO";
+        $("relayOn").classList.toggle("on",!!d.relayOn); $("dischargeOn").classList.toggle("on",!!d.dischargeOn);
+        $("relayOn").textContent="RELAY "+(d.relayOn?"ON":"OFF"); $("dischargeOn").textContent="DCH "+(d.dischargeOn?"ON":"OFF");
+        setModeUI(d.mode);
+        const soc=Math.max(0,Math.min(100,+d.soc||0)); $("socFill").style.width=soc+"%"; $("socFill").style.background=socColor(soc); $("soc").style.color=socColor(soc);
+        const temp=+d.temperatureC||0,p=Math.max(0,Math.min(1,(temp-20)/40)); ring.style.stroke=tempColor(temp); ring.style.strokeDashoffset=(C*(1-p)).toFixed(2);
+        samples.push(+d.currentmA||0); if(samples.length>60) samples.shift(); drawSparkline();
+      } catch (_) { alive=false; showNAState("ESP32 not reachable. Check Wi-Fi/power or local mock server."); }
+      dot.classList.toggle("on",alive); net.textContent=alive?"LIVE":"OFFLINE";
+      if(!ok&&lastData.mode) setModeUI(lastData.mode);
+    }
+    pollData(); setInterval(pollData,1000);
+  </script>
+</body>
+</html>
