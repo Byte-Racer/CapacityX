@@ -1,7 +1,6 @@
 # CapacityX: An ESP32-Based Capacity Tester for Lithium-Ion Cells
 
-Semester IV Mini Project, Department of Electrical Engineering  
-Sardar Patel College of Engineering, Mumbai (Academic Year 2025-26)
+Semester IV Mini Project 
 
 ## Abstract
 
@@ -33,7 +32,7 @@ The schematic was prepared in EasyEDA and is divided into functional blocks for 
 
 ![Circuit schematic](hardware/schematic/capacityx_schematic.png)
 
-*Figure 2. Circuit schematic. Vector versions are available in [PDF](hardware/schematic/capacityx_schematic.pdf) and [SVG](hardware/schematic/capacityx_schematic.svg) form.*
+*Figure 2. Circuit schematic.*
 
 | Component | Role |
 |---|---|
@@ -190,12 +189,6 @@ A single-cell capacity tester was designed and built around an ESP32, with close
 | [`hardware/enclosure`](hardware/enclosure) | STL files for the housing and cover, with CAD render |
 | [`dashboard`](dashboard) | Browser dashboard and simulated data server |
 | [`docs/images`](docs/images) | Prototype photographs and dashboard captures |
-
-## Authors
-
-Palash Kewaliya, Garima Pradhan, Harshwardhan Kolhekar and Sanskar Loharkar
-
-Department of Electrical Engineering, Sardar Patel College of Engineering, Mumbai
 
 ## References
 
